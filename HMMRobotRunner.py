@@ -3,6 +3,8 @@ from typing import Optional, List, Tuple
 
 import cv2
 import numpy as np
+
+from HMM import HMM
 from HMMRobotWorldViewer import HMMRobotWorldViewer
 
 OBSERVATION_ACCURACY_RATE = 1.0
@@ -11,12 +13,11 @@ class HMMRobotRunner:
     def __init__(self):
         self.world = self.load_file("HMM Robot World - Sheet1.tsv")
         self.num_open_squares = np.count_nonzero(self.world == 0)
-        self.pi_matrix: Optional[np.ndarray] = None
+        # self.pi_matrix: Optional[np.ndarray] = None
         self.transition_matrix: Optional[np.ndarray] = None
         self.emission_matrix: Optional[np.ndarray] = None
-        self.viewer = None
-        self.build_A_and_B()
-
+        # self.viewer = None
+        self.HMM = self.build_HMM()
         self.viewer = HMMRobotWorldViewer(self.world)
         self.viewer.display_world(wait_for_keystroke=False, dismiss=False)
 
@@ -27,10 +28,12 @@ class HMMRobotRunner:
         self.viewer.set_probabilities_list(ps)
         self.viewer.display_observations(observation_list=obs, accuracy=OBSERVATION_ACCURACY_RATE)
         self.viewer.display_world()
-        self.test_viterbi(obs, path)
+        self.HMM.set_observations(np.array(obs))
+
+        self.demo_viterbi(path)
 
         # self.test_forward_backward(obs)
-        pi_matrix, trans, emissions = self.baum_welch(obs)
+        pi_matrix, trans, emissions = self.HMM.baum_welch(obs)
         print(f"PI:\n{pi_matrix}")
         print("-"*20+f"\nTrans:\n{trans}")
         print("-"*20+f"\nObservations:\n{emissions}")
@@ -44,15 +47,14 @@ class HMMRobotRunner:
                                              highlight_obs_num=i)
             cv2.waitKey(500)
 
-    def test_viterbi(self, obs: list[int], actual_path: list[int]):
+    def demo_viterbi(self, actual_path: list[int]):
         """
         Based on the list of observations, predict what the path of the robot was and compare it visually with the path
         the robot actually took.
-        :param obs: a list of observations (0-15)
         :param actual_path: an equally sized list of square numbers that the robot actually took, as our ground truth.
         :return: None
         """
-        predicted_path = self.calculate_viterbi(obs)
+        V, back, predicted_path = self.HMM.calculate_viterbi()
 
         missed = 0
         for i in range(len(actual_path)):
@@ -89,10 +91,11 @@ class HMMRobotRunner:
             f.close()
         return np.array(map_list)
 
-    def build_A_and_B(self):
+    def build_HMM(self) -> HMM:
         """
-        Constructs the "actual" self.transition_matrix and self.observation_matrix used behind the scenes.
-        :return: None
+        Constructs the "actual" self.transition_matrix and self.observation_matrix used behind the scenes and creates a
+        HMM with them.
+        :return: a newly created HMM.
         """
         numbered_map = self.world * -1
         count = 0
@@ -101,9 +104,9 @@ class HMMRobotRunner:
                 if self.world[row, col] == 0:
                     numbered_map[row, col] = count
                     count += 1
-        self.pi_matrix = np.ones(self.num_open_squares, dtype=float) / self.num_open_squares
-        self.transition_matrix = np.zeros((self.num_open_squares, self.num_open_squares), dtype=float)
-        self.emission_matrix = np.zeros((self.num_open_squares, 16), dtype=float)
+        pi_matrix = np.ones(self.num_open_squares, dtype=float) / self.num_open_squares
+        transition_matrix = np.zeros((self.num_open_squares, self.num_open_squares), dtype=float)
+        emission_matrix = np.zeros((self.num_open_squares, 16), dtype=float)
 
         deltas = ((-1, 0), (0, 1), (1, 0), (0, -1))  # N/1, E/2, S/4, W/8
         for row in range(numbered_map.shape[0]):
@@ -116,23 +119,26 @@ class HMMRobotRunner:
                     for dr, dc in deltas:
                         val_at_delta = numbered_map[row+dr, col+dc]
                         if val_at_delta > -1:
-                            self.transition_matrix[index, val_at_delta] = 0.25
+                            transition_matrix[index, val_at_delta] = 0.25
                             option_count += 1
                             #  in this direction, we see no wall, so invert that probability.
                             observation_probabilities[dir_num] = 1 - observation_probabilities[dir_num]
                         dir_num += 1
-                    self.transition_matrix[index, index] = (4 - option_count) * 0.25
+                    transition_matrix[index, index] = (4 - option_count) * 0.25
                     # generate the 16 probabilities for observing walls in the four directions.
                     for n in range(2):
                         for e in range(2):
                             for s in range(2):
                                 for w in range(2):
-                                    value = ((2*n-1)*observation_probabilities[0]+1-n) * \
-                                    ((2 * e - 1) * observation_probabilities[1] + 1 - e) * \
-                                    ((2 * s - 1) * observation_probabilities[2] + 1 - s) * \
-                                    ((2 * w - 1) * observation_probabilities[3] + 1 - w)
+                                    value = ((2 * n - 1) * observation_probabilities[0] + 1 - n) * \
+                                            ((2 * e - 1) * observation_probabilities[1] + 1 - e) * \
+                                            ((2 * s - 1) * observation_probabilities[2] + 1 - s) * \
+                                            ((2 * w - 1) * observation_probabilities[3] + 1 - w)
                                     loc = n + 2 * e + 4 * s + 8 * w
-                                    self.emission_matrix[index,loc] = value
+                                    emission_matrix[index,loc] = value
+        self.transition_matrix = transition_matrix
+        self.emission_matrix = emission_matrix
+        return HMM(pi_matrix, transition_matrix, emission_matrix)
 
     def generate_path_and_observations(self, N: int) -> Tuple[List[int],List[int]]:
         """
@@ -167,122 +173,6 @@ class HMMRobotRunner:
 
         return hidden_path, observations
 
-    def calculate_viterbi(self, observations:List[int]) -> List[int]:
-        """
-        :param observations: a list of N observations (0-15 each) of what walls the robot saw
-        :return: the most likely path through the world that would correspond to the observations, a list of N square
-        numbers.
-        """
-        N = len(observations)
-
-        V = np.zeros((N+1, self.num_open_squares), dtype=float)
-        V[0] = self.pi_matrix * self.emission_matrix[:,observations[0]]
-        back = np.array([[0 for _ in range(self.num_open_squares)] for _  in range(N)])
-        for step in range(1, N):
-            for possible_current_loc in range(self.num_open_squares):
-                mesh = V[step-1] * self.transition_matrix[:, possible_current_loc]
-                mesh = mesh * self.emission_matrix[possible_current_loc, observations[step]]
-                V[step, possible_current_loc] = np.max(mesh)
-                back[step, possible_current_loc] = np.argmax(mesh)
-
-        path = [np.argmax(back[N-1,:], axis=0),]
-        i = N-1
-        while i > 0:
-            pos = path[0]
-            path.insert(0, back[i, pos])
-            i -= 1
-
-
-        return path
-
-
-    def forward(self, observations:List[int],
-                pi_matrix:Optional[np.ndarray] = None,
-                trans_matrix:Optional[np.ndarray] = None,
-                obs_matrix:Optional[np.ndarray] = None) -> np.ndarray:
-        N = len(observations)
-        if pi_matrix is None:
-            pi_matrix = np.ones(self.num_open_squares)/self.num_open_squares
-        if trans_matrix is None:
-            trans_matrix = self. transition_matrix
-        if obs_matrix is None:
-            obs_matrix = self.emission_matrix
-
-        alpha = np.zeros((N, self.num_open_squares), dtype=float)
-        alpha[0, :] = pi_matrix[:]
-        for i in range(1, N):
-            alpha[i, :] = alpha[i-1, :].dot(trans_matrix) * obs_matrix[:, observations[i]]
-        return alpha
-
-    def backward(self, observations: List[int],
-                 trans_matrix:Optional[np.ndarray] = None,
-                 obs_matrix:Optional[np.ndarray] = None) -> np.ndarray:
-        N = len(observations)
-        if trans_matrix is None:
-            trans_matrix = self. transition_matrix
-        if obs_matrix is None:
-            obs_matrix = self.emission_matrix
-        beta = np.ones((N, self.num_open_squares), dtype=float)
-        for i in range(N-2, -1, -1):
-            beta[i, :] = trans_matrix.dot(beta[i+1, :] * obs_matrix[:, observations[i]])
-            beta[i, :] /= np.sum(beta[i, :])
-        return beta
-
-    def calculate_probabilities(self, observations: List[int],
-                                pi_matrix: Optional[np.ndarray] = None,
-                                trans_matrix:Optional[np.ndarray] = None,
-                                obs_matrix:Optional[np.ndarray] = None) -> np.ndarray:
-        N = len(observations)
-        if pi_matrix is None:
-            pi_matrix = np.ones(self.num_open_squares)/self.num_open_squares
-        if trans_matrix is None:
-            trans_matrix = self. transition_matrix
-        if obs_matrix is None:
-            obs_matrix = self.emission_matrix
-        alpha = self.forward(observations, pi_matrix=pi_matrix, trans_matrix=trans_matrix, obs_matrix=obs_matrix)
-        beta = self.backward(observations, trans_matrix=trans_matrix, obs_matrix=obs_matrix)
-        gamma = alpha * beta
-        normalize_totals = np.sum(gamma, axis=1)
-        for i in range(len(observations)):
-            gamma[i] = gamma[i, :]/normalize_totals[i]
-        return gamma
-
-    def baum_welch(self, observations: List[int]) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        pi_matrix = np.random.rand(self.num_open_squares)
-        transition_matrix = np.random.rand(self.num_open_squares, self.num_open_squares)
-        emission_matrix = np.random.rand(self.num_open_squares, 16)
-
-        for i in range(10):
-            gamma, xi = self.expectation(observations, pi_matrix, transition_matrix, emission_matrix)
-            pi_matrix, transition_matrix, emission_matrix = self.maximization(gamma, xi, observations)
-
-        return pi_matrix, transition_matrix, emission_matrix
-
-
-    def expectation(self, observations: List[int],
-                    pi_matrix:np.ndarray,
-                    trans_matrix:np.ndarray,
-                    ems_matrix:np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        gamma = self.calculate_probabilities(observations, pi_matrix, trans_matrix, ems_matrix)
-        xi = np.zeros(( len(observations)-1, self.num_open_squares, self.num_open_squares), dtype=float)
-        for i in range(len(observations)-1):
-            xi[i] = gamma[i, :, np.newaxis] * gamma[i+1, :]
-        return gamma, xi
-
-    def maximization(self, gamma, xi, observations) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        pi_matrix = gamma[0, :]
-        trans_matrix = np.sum(xi, axis=0)
-        divisor = np.sum(gamma, axis=0)
-        trans_matrix /= divisor
-
-        ems_matrix = np.zeros((self.num_open_squares, 16), dtype=float)
-        for i in range(self.num_open_squares):
-            for t in range(gamma.shape[0]):
-                ems_matrix[i, observations[t]] += gamma[t, i]
-        for j in range(16):
-            ems_matrix[:,j] /= np.sum(gamma, axis=0)
-
-        return pi_matrix, trans_matrix, ems_matrix
 
 if __name__ == "__main__":
     hmm_RR = HMMRobotRunner()

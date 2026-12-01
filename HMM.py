@@ -28,20 +28,32 @@ class HMM:
         """
         N = self.num_obs
         # initialize the V matrix and the back matrix
-        V = np.zeros((N+1, self.num_hidden), dtype=float)
+        V = np.zeros((N, self.num_hidden), dtype=float)
         V[0] = self.prior * self.emissions[:,self.observations[0]]
         back = np.zeros((self.num_obs, self.num_hidden), dtype=np.uint8)  # integers
 
         # TODO 1a: build up the Viterbi matrix and the back matrix.
         for t in range(1, N):
-            pass
+            for j in range(self.num_hidden):
+                max_value = 0
+                for i in range(self.num_hidden):
+                    value = V[t-1,i] * self.transitions[i,j] * self.emissions[j,self.observations[t]]
+                    if value > max_value:
+                        max_value = value
+                        back[t, j] = i
+                V[t,j] = max_value
 
         # TODO 1b: backtrack through the "back" matrix, calculate the path - i.e. the numbers of the most likely
         # hidden states, in order.
         path = []
-
-
-        return path
+        loc = int(np.argmax(V[-1]))
+        path.append(loc)
+        t = self.num_obs-1
+        while t>0:
+            loc = int(back[t,loc])
+            path.insert(0,loc)
+            t-=1
+        return V, back, path
 
     def forward(self) -> np.ndarray:
         """

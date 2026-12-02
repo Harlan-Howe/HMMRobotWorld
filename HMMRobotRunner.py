@@ -33,7 +33,7 @@ class HMMRobotRunner:
         self.demo_viterbi(path)
 
         # self.test_forward_backward(obs)
-        pi_matrix, trans, emissions = self.HMM.baum_welch(obs)
+        pi_matrix, trans, emissions = self.HMM.baum_welch(5)
         print(f"PI:\n{pi_matrix}")
         print("-"*20+f"\nTrans:\n{trans}")
         print("-"*20+f"\nObservations:\n{emissions}")

@@ -14,6 +14,24 @@ class MyTestCase(unittest.TestCase):
         self.HMM = HMM(pi, A, B)
         self.HMM.set_observations(np.array([0,2,1,0,0,1,1,2,0,1,1,2]))
 
+    def test_alpha(self):
+        alpha = self.HMM.forward()
+        expected = np.array([[9.10000000e-02, 6.60000000e-02],
+                             [6.93600000e-03, 6.05120000e-02],
+                             [2.82708000e-02, 5.05811200e-03],
+                             [1.12957354e-03, 5.42077466e-03],
+                             [4.52189335e-04, 6.75833112e-04],
+                             [3.71953301e-04, 1.07454401e-04],
+                             [1.04147476e-04, 5.78925482e-05],
+                             [6.66780288e-06, 6.49497499e-05],
+                             [5.23944336e-06, 6.88911130e-06],
+                             [3.88601659e-06, 1.18102387e-06],
+                             [1.11436323e-06, 6.08807879e-07],
+                             [7.05788847e-08, 6.92358378e-07]])
+        for t in range(12):
+            for i in range(2):
+                self.assertLess(abs(alpha[t, i] - expected[t, i]) / (alpha[t, i] + expected[t, i]),
+                                0.001)  # each should be within 1%.
 
     def test_beta(self):
         beta = self.HMM.backward()

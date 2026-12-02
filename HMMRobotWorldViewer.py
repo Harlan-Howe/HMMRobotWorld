@@ -81,7 +81,7 @@ class HMMRobotWorldViewer:
                 for x in range(topleft[0], topleft[0]+CELL_SIZE//2+1):
                     for y in range(topleft[1], topleft[1]+CELL_SIZE//2+1):
                         if random.random() > accuracy:
-                            canvas[y, x] = (1, 1, 1)
+                            canvas[y, x] = (255,255,255)
                             # cv2.rectangle(img=canvas, pt1=(x, y), pt2=(x+1, y+1), color = (255,255,255), thickness= -1)
         else:
             cv2.rectangle(img=canvas,

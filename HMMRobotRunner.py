@@ -7,7 +7,7 @@ import numpy as np
 from HMM import HMM
 from HMMRobotWorldViewer import HMMRobotWorldViewer
 
-OBSERVATION_ACCURACY_RATE = 0.75
+OBSERVATION_ACCURACY_RATE = 0.95
 
 class HMMRobotRunner:
     def __init__(self):
@@ -34,9 +34,9 @@ class HMMRobotRunner:
         self.demo_forward_backward(obs)
         # self.HMM.baum_welch(5)
 
-        print(f"PI:\n{self.HMM.prior}")
-        print("-"*20+f"\nTrans:\n{self.HMM.transitions}")
-        print("-"*20+f"\nObservations:\n{self.HMM.emissions}")
+        # print(f"PI:\n{self.HMM.prior}")
+        # print("-"*20+f"\nTrans:\n{self.HMM.transitions}")
+        # print("-"*20+f"\Emissions:\n{self.HMM.emissions}")
 
     def demo_forward_backward(self, obs: list[int]):
         alpha, beta, gamma, xi = self.HMM.forward_backward()

@@ -117,11 +117,16 @@ class HMM:
     def baum_welch(self, num_iterations=-1):
         if num_iterations == -1:
             num_iterations = 9999
-        should_stop_when_converged = num_iterations == -1
         iteration = 0
         while iteration < num_iterations:
             alpha, beta, gamma, xi = self.forward_backward()  # Expectation
+            old_prior = self.prior
+            old_transitions = self.transitions
+            old_emissions = self.emissions
             self.maximization(gamma, xi)
+            if old_prior == self.prior and old_transitions == self.transitions and old_emissions == self.emissions:
+                break
+            iteration+=1
 
     def maximization(self, gamma:np.ndarray, xi:np.ndarray):
         """

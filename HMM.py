@@ -34,25 +34,14 @@ class HMM:
 
         # TODO 1a: build up the Viterbi matrix and the back matrix.
         for t in range(1, N):
-            for j in range(self.num_hidden):
-                max_value = 0
-                for i in range(self.num_hidden):
-                    value = V[t-1,i] * self.transitions[i,j] * self.emissions[j,self.observations[t]]
-                    if value > max_value:
-                        max_value = value
-                        back[t, j] = i
-                V[t,j] = max_value
+            pass
 
         # TODO 1b: backtrack through the "back" matrix, calculate the path - i.e. the numbers of the most likely
-        # hidden states, in order.
+        #  hidden states, in order.
         path = []
-        loc = int(np.argmax(V[-1]))
-        path.append(loc)
-        t = self.num_obs-1
-        while t>0:
-            loc = int(back[t,loc])
-            path.insert(0,loc)
-            t-=1
+
+
+
         return V, back, path
 
     def forward(self) -> np.ndarray:
@@ -63,13 +52,9 @@ class HMM:
         alpha = np.zeros((self.num_obs,self.num_hidden), dtype=float)
 
         # TODO 2a: set alpha[0] row to product of the prior and the emissions for the 0th observation.
-        alpha[0] = self.prior * self.emissions[:,self.observations[0]]
+
 
         # TODO 2b: build the rest of the alpha grid.
-        for t in range(1, self.num_obs):
-            for j in range(self.num_hidden):
-                for i in range(self.num_hidden):
-                    alpha[t,j] += alpha[t-1,i] * self.transitions[i, j] * self.emissions[j, self.observations[t]]
 
 
         return alpha
@@ -86,10 +71,7 @@ class HMM:
         beta[-1] = [1 for _ in range(self.num_hidden)]
 
         # TODO 3: build the rest of the beta grid.
-        for t in range(self.num_obs-2, -1, -1):
-            for j in range(self.num_hidden):
-                for i in range(self.num_hidden):
-                    beta[t,j] += beta[t+1,j] * self.transitions[j, i] * self.emissions[i, self.observations[t+1]]
+
 
         return beta
 
@@ -101,18 +83,12 @@ class HMM:
         alpha = self.forward()
         beta = self.backward()
 
-        # self.print_matrix(alpha)
-        # print(f"{beta=}")
+
         # generate gamma, the probability matrix - I've done this one for you.
         product = alpha * beta  # cellwise multiply
-        # print("-"*30)
-        # self.print_matrix(product)
         row_total = np.sum(product, axis=1)
-        # print("*"*30)
-        # self.print_matrix(row_total[None,:])
         gamma = product/row_total[:, None]
 
-        # print(gamma)
         # I've done this one for you, too.
         xi = np.zeros((self.num_obs-1, self.num_hidden, self.num_hidden), dtype=float)
         for t in range(self.num_obs-1):
@@ -132,10 +108,13 @@ class HMM:
         iteration = 0
         while iteration < num_iterations:
             alpha, beta, gamma, xi = self.forward_backward()  # Expectation
+            # store values to detect whether the maximization changes anything
             old_prior = self.prior
             old_transitions = self.transitions
             old_emissions = self.emissions
-            self.maximization(gamma, xi)
+
+            self.maximization(gamma, xi) #                      Maximization
+
             if ((old_prior == self.prior).all() and (old_transitions == self.transitions).all() and
                     (old_emissions == self.emissions).all()):
                 break

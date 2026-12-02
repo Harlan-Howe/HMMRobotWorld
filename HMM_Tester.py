@@ -55,5 +55,44 @@ class MyTestCase(unittest.TestCase):
         print(back)
         expected = [0,1,0,1,1,0,0,1,1,0,0,1]
         self.assertListEqual(path,expected)
+
+    def test_alpha(self):
+        alpha = self.HMM.forward()
+        expected = np.array([[9.10000000e-02, 6.60000000e-02],
+                             [6.93600000e-03, 6.05120000e-02],
+                             [2.82708000e-02, 5.05811200e-03],
+                             [1.12957354e-03, 5.42077466e-03],
+                             [4.52189335e-04, 6.75833112e-04],
+                             [3.71953301e-04, 1.07454401e-04],
+                             [1.04147476e-04, 5.78925482e-05],
+                             [6.66780288e-06, 6.49497499e-05],
+                             [5.23944336e-06, 6.88911130e-06],
+                             [3.88601659e-06, 1.18102387e-06],
+                             [1.11436323e-06, 6.08807879e-07],
+                             [7.05788847e-08, 6.92358378e-07]])
+        for t in range(12):
+            for i in range(2):
+                 self.assertLess(abs(alpha[t,i]-expected[t,i])/(alpha[t,i]+expected[t,i]), 0.001) # each should be within 1%.
+
+    def test_beta(self):
+        beta = self.HMM.backward()
+        expected = np.array([[2.11686985e-06, 5.38312309e-06],
+                             [4.13451142e-06, 1.70351997e-05],
+                             [1.44563336e-05, 3.28864858e-05],
+                             [7.15660081e-05, 1.98111360e-04],
+                             [3.54287169e-04, 1.19344193e-03],
+                             [1.23876632e-03, 2.30394195e-03],
+                             [4.33135079e-03, 4.44776438e-03],
+                             [8.45966950e-03, 1.40752037e-02],
+                             [4.18795520e-02, 8.47903840e-02],
+                             [1.46432000e-01, 1.63688000e-01],
+                             [5.12000000e-01, 3.16000000e-01],
+                             [1.00000000e+00, 1.00000000e+00]])
+        for t in range(12):
+            for i in range(2):
+                 self.assertLess(abs(beta[t,i]-expected[t,i])/(beta[t,i]+expected[t,i]), 0.001) # each should be within 1%.
+
+
+
 if __name__ == '__main__':
     unittest.main()

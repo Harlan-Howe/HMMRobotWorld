@@ -7,16 +7,15 @@ import numpy as np
 from HMM import HMM
 from HMMRobotWorldViewer import HMMRobotWorldViewer
 
-OBSERVATION_ACCURACY_RATE = 1.0
+OBSERVATION_ACCURACY_RATE = 0.75
 
 class HMMRobotRunner:
     def __init__(self):
         self.world = self.load_file("HMM Robot World - Sheet1.tsv")
-        self.num_open_squares = np.count_nonzero(self.world == 0)
-        # self.pi_matrix: Optional[np.ndarray] = None
+        self.num_open_squares = int(np.count_nonzero(self.world == 0))
         self.transition_matrix: Optional[np.ndarray] = None
         self.emission_matrix: Optional[np.ndarray] = None
-        # self.viewer = None
+
         self.HMM = self.build_HMM()
         self.viewer = HMMRobotWorldViewer(self.world)
         self.viewer.display_world(wait_for_keystroke=False, dismiss=False)
@@ -32,16 +31,17 @@ class HMMRobotRunner:
 
         self.demo_viterbi(path)
 
-        # self.test_forward_backward(obs)
-        pi_matrix, trans, emissions = self.HMM.baum_welch(5)
-        print(f"PI:\n{pi_matrix}")
-        print("-"*20+f"\nTrans:\n{trans}")
-        print("-"*20+f"\nObservations:\n{emissions}")
+        self.demo_forward_backward(obs)
+        # self.HMM.baum_welch(5)
 
-    def test_forward_backward(self, obs: list[int]):
-        probabilities = self.calculate_probabilities(obs)
+        print(f"PI:\n{self.HMM.prior}")
+        print("-"*20+f"\nTrans:\n{self.HMM.transitions}")
+        print("-"*20+f"\nObservations:\n{self.HMM.emissions}")
+
+    def demo_forward_backward(self, obs: list[int]):
+        alpha, beta, gamma, xi = self.HMM.forward_backward()
         for i in range(len(obs)):
-            self.viewer.set_probabilities_list(probabilities[i])
+            self.viewer.set_probabilities_list(gamma[i])
             self.viewer.display_world(False, False)
             self.viewer.display_observations(observation_list=obs, accuracy=OBSERVATION_ACCURACY_RATE,
                                              highlight_obs_num=i)

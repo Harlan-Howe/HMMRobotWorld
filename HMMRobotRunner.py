@@ -11,7 +11,7 @@ OBSERVATION_ACCURACY_RATE = 0.95
 
 class HMMRobotRunner:
     def __init__(self):
-        self.world = self.load_file("HMM Robot World - Sheet1.tsv")
+        self.world = self.load_file("HMM Robot World - large - Sheet1.tsv")
         self.num_open_squares = int(np.count_nonzero(self.world == 0))
         self.transition_matrix: Optional[np.ndarray] = None
         self.emission_matrix: Optional[np.ndarray] = None

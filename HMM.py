@@ -101,18 +101,18 @@ class HMM:
         alpha = self.forward()
         beta = self.backward()
 
-        self.print_matrix(alpha)
-        print(f"{beta=}")
+        # self.print_matrix(alpha)
+        # print(f"{beta=}")
         # generate gamma, the probability matrix - I've done this one for you.
         product = alpha * beta  # cellwise multiply
-        print("-"*30)
-        self.print_matrix(product)
+        # print("-"*30)
+        # self.print_matrix(product)
         row_total = np.sum(product, axis=1)
-        print("*"*30)
-        self.print_matrix(row_total[None,:])
+        # print("*"*30)
+        # self.print_matrix(row_total[None,:])
         gamma = product/row_total[:, None]
 
-        print(gamma)
+        # print(gamma)
         # I've done this one for you, too.
         xi = np.zeros((self.num_obs-1, self.num_hidden, self.num_hidden), dtype=float)
         for t in range(self.num_obs-1):

@@ -92,7 +92,22 @@ class MyTestCase(unittest.TestCase):
             for i in range(2):
                  self.assertLess(abs(beta[t,i]-expected[t,i])/(beta[t,i]+expected[t,i]), 0.001) # each should be within 1%.
 
-
-
+    def test_gamma(self):
+        alpha, beta, gamma, xi = self.HMM.forward_backward()
+        expected = np.array([[0.35157451, 0.64842549],
+                             [0.02706623, 0.97293377],
+                             [0.71072484, 0.28927516],
+                             [0.07000532, 0.92999468],
+                             [0.16571105, 0.83428895],
+                             [0.65049055, 0.34950945],
+                             [0.63661383, 0.36338617],
+                             [0.05811672, 0.94188328],
+                             [0.27306816, 0.72693184],
+                             [0.74641863, 0.25358137],
+                             [0.74783865, 0.25216135],
+                             [0.09250942, 0.90749058]])
+        for t in range(12):
+            for i in range(2):
+                 self.assertLess(abs(gamma[t,i]-expected[t,i])/(gamma[t,i]+expected[t,i]), 0.001) # each should be within 1%.
 if __name__ == '__main__':
     unittest.main()

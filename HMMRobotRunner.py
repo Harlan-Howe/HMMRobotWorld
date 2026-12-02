@@ -7,7 +7,7 @@ import numpy as np
 from HMM import HMM
 from HMMRobotWorldViewer import HMMRobotWorldViewer
 
-OBSERVATION_ACCURACY_RATE = 0.95
+OBSERVATION_ACCURACY_RATE = 1.0
 
 class HMMRobotRunner:
     def __init__(self):

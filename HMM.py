@@ -86,7 +86,7 @@ class HMM:
         beta[-1] = [1 for _ in range(self.num_hidden)]
 
         # TODO 3: build the rest of the beta grid.
-        for t in range(self.num_obs-2, 1, -1):
+        for t in range(self.num_obs-2, -1, -1):
             for j in range(self.num_hidden):
                 for i in range(self.num_hidden):
                     beta[t,j] += beta[t+1,j] * self.transitions[j, i] * self.emissions[i, self.observations[t+1]]

@@ -8,14 +8,8 @@ class MyTestCase(unittest.TestCase):
     def setUp(self):
         pi = np.array([0.6, 0.4])
         A = np.array([[0.7, 0.3],[0.4, 0.6]])
-        # B = np.array([[0.1, 0.9],[0.8, 0.2]])
-        # self.HMM = HMM(pi, A, B)
-        # self.HMM.set_observations(np.array([0,1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0]))
-        # pi = np.array([0.5, 0.5])
-        # A = np.array([[0.5, 0.5], [0.5, 0.5]])
         B = np.array([[0.43, 0.33, 0.23], [0.13, 0.48, 0.39]])
         self.HMM = HMM(pi, A, B)
-        # self.HMM.set_observations(np.array([0, 1, 2]))
         self.HMM.set_observations(np.array([0, 1, 1, 0, 2, 1, 2, 1, 1, 1, 2, 0]))
 
     def test_BM_prior_after_1(self):

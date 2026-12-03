@@ -150,6 +150,22 @@ class HMM:
         """
         # TODO 4: you write this one.
 
+
+        self.prior = gamma[0]
+
+        # print(f"{np.sum(gamma[:-1], axis=0)=}")
+        # print(f"{np.sum(xi, axis=0)=}")
+
+        self.transitions = np.sum(xi, axis=0)/np.sum(gamma[:-1], axis=0)[:,None]
+
+        new_emissions = np.zeros((self.num_hidden, self.num_visible_states), dtype=float)
+        for i in range(len(self.observations)):
+            j = self.observations[i]
+            new_emissions[:,j] += gamma[i]
+
+        self.emissions = new_emissions/np.sum(gamma, axis=0)[:,None]
+
+
     def print_matrix(self, M:np.ndarray):
         for row in M:
             for cell in row:
